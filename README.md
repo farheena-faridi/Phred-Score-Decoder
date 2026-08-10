@@ -1,38 +1,213 @@
-# FastQC
+# Phred Score Decoder
 
-**A Quality Control application for FastQ files**
+**An interactive Java-based Phred score decoder integrated into FastQC for interpreting sequencing quality strings and evaluating per-base sequencing quality.**
 
-FastQC is a program designed to spot potential problems in high througput sequencing datasets.  It runs a set of analyses on one or more raw sequence files in fastq or bam format and produces a report which summarises the results.
+Understanding sequencing quality scores is fundamental to next-generation sequencing analysis. FASTQ files encode a quality value for every base, but these values are represented using ASCII characters rather than directly readable Phred scores.
 
-![FastQC Screenshot](Help/fastqc.png)
+The **Phred Score Decoder** provides an interactive way to decode these quality strings, validate their encoding, calculate corresponding Phred scores and error probabilities, and visualize sequencing quality.
 
-FastQC will highlight any areas where this library looks unusual and where you should take a closer look. The program is not tied to any specific type of sequencing technique and can be used to look at libraries coming from a large number of different experiment types (Genomic Sequencing, ChIP-Seq, RNA-Seq, BS-Seq etc etc).
+## Overview
 
-> [!NOTE]
-> This GitHub  project page contains the source code for the application and is only really useful only to people wanting to develop new functionality or trace bugs in FastQC.
-> If you just want to run the program then you want to go to the [**project web page**](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) where you can download the compiled pacakges for Windows, OSX and Linux.
+The tool connects a fundamental sequencing concept with practical NGS quality control:
 
-## Introduction
+```text
+FASTQ Quality Character
+          │
+          ▼
+   ASCII Validation
+          │
+          ▼
+   Encoding Detection
+          │
+          ▼
+    Phred Score
+          │
+          ▼
+   Error Probability
+          │
+          ▼
+   Quality Visualization
+```
 
-Most high throughput sequencers generate output in FastQ format.  This format combines the base calls for the sequence which was generated with an encoded quality value for each base which says how confident the sequencer was that the base call generated was correct.
+This allows users to move from the raw quality character to an interpretable measure of sequencing confidence.
 
-Before proceeding with the analysis of a sequence data set it is a good idea to do some basic quality control checks on the raw data to ensure that there are no hidden problems which might be more difficult to detect at a later stage.
+## Why Phred Scores?
 
-FastQC is an application which takes a FastQ file and runs a series of tests on it to generate a comprehensive QC report.  This will tell you if there is anything unusual about your sequence.  Each test is flagged as a pass, warning or fail depending on how far it departs from what you'd expect from a normal large dataset with no significant biases.  It's important to stress that warnings or even failures do not necessarily mean that there is a problem with your data, only that it is unusual.  It is possible that the biological nature of your sample means that you would expect this particular bias in your results.
+Every base in a FASTQ sequence is associated with a quality score representing confidence in the corresponding base call.
 
-FastQC can be run either as an interactive graphical application which allows you to view results for multiple files in a single application.  Alternatively you can run the program in a non interactive way (say as part of a pipeline) which will generate an HTML report for each file you process.
+The Phred quality score is defined as:
 
-FastQC is a cross-platform application, written in java. In theory it should run on any platform which has a suitable java runtime environment.
-Having said that we've only tested in on Windows, MacOSX and Linux running the Oracle v1.6 to 1.8 JREs.  Please let us know what happened if you try running it on other platforms / JREs.  Please see the detailed instructions in the INSTALL.txt document to tell you how to get a suitable java version to run FastQC on your system.
+```text
+Q = -10 log10(Perror)
+```
 
-## Installation
+where `Perror` is the probability that the base call is incorrect.
 
-Please see the [**project web page**](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) and the [installation instructions](INSTALL.md) in this repository.
+The corresponding error probability is:
 
-## Contributions
+```text
+Perror = 10^(-Q/10)
+```
 
-If you have any comments about FastQC we would like to hear them.  You can either enter them into the github bug tracker at:
+For example:
 
-https://github.com/s-andrews/FastQC/issues/
+| Phred Score | Approx. Error Probability | Approx. Accuracy |
+| ----------: | ------------------------: | ---------------: |
+|          10 |                       0.1 |              90% |
+|          20 |                      0.01 |              99% |
+|          30 |                     0.001 |            99.9% |
+|          40 |                    0.0001 |           99.99% |
 
-..or send them directly to simon.andrews@babraham.ac.uk.
+These relationships make Phred scores one of the most important quality concepts in NGS data analysis.
+
+## Key Features
+
+* Interactive decoding of sequencing quality characters
+* ASCII validation
+* Support for major FASTQ quality encoding schemes
+* Conversion of encoded characters into Phred scores
+* Calculation of corresponding base-call error probabilities
+* Quality-based visualization
+* Integration with FastQC
+* Java implementation
+* Designed for NGS quality-control workflows
+
+## FASTQ Quality Encoding
+
+FASTQ files represent quality scores using ASCII characters.
+
+Rather than storing:
+
+```text
+Q = 30
+```
+
+a FASTQ file stores an encoded character corresponding to that quality value.
+
+The decoder helps make this transformation explicit:
+
+```text
+ASCII Character
+      ↓
+ASCII Value
+      ↓
+Phred Score
+      ↓
+Error Probability
+```
+
+This is particularly useful when inspecting raw sequencing data or learning how FASTQ quality encoding works.
+
+## Integration with FastQC
+
+The project is built around the FastQC ecosystem, a widely used tool for quality control of high-throughput sequencing data.
+
+FastQC performs multiple quality-control analyses on FASTQ/BAM files and produces reports summarizing potential sequencing-data issues.
+
+The Phred Score Decoder extends this environment with an interactive component focused specifically on interpreting encoded sequencing quality values.
+
+### Project structure
+
+```text
+Phred-Score-Decoder/
+├── Configuration/
+├── ERR164407_fastqc/
+├── Help/
+├── Templates/
+├── fastqc_reports/
+├── lib/
+├── test/
+├── uk/ac/babraham/FastQC/
+├── .devcontainer/
+├── .github/
+├── INSTALL.md
+├── README.md
+├── build.xml
+└── run-fastqc.sh
+```
+
+The repository also contains FastQC-related source and supporting libraries required by the project.
+
+## Example Interpretation
+
+Suppose a sequencing quality character corresponds to a Phred score of 30.
+
+The decoder can translate this into:
+
+```text
+Phred Score:       30
+Error Probability: 0.001
+Base Accuracy:     99.9%
+```
+
+This makes the meaning of an encoded FASTQ quality character immediately interpretable.
+
+## Applications
+
+The tool can support:
+
+* FASTQ quality inspection
+* NGS quality-control workflows
+* Sequencing-data education
+* Understanding ASCII-based quality encoding
+* Interpretation of per-base sequencing confidence
+* Debugging or investigating unusual quality strings
+* Bioinformatics teaching and training
+
+## Technical Stack
+
+**Language:** Java
+
+**Domain:** Bioinformatics / Next-Generation Sequencing
+
+**Framework:** FastQC
+
+**Core concepts:**
+
+* FASTQ
+* ASCII encoding
+* Phred quality scores
+* Base-call error probability
+* Sequencing quality control
+
+## Research and Educational Value
+
+The project demonstrates how a biological data representation can be translated into an interactive computational tool.
+
+Rather than treating FASTQ quality strings as opaque characters, the decoder exposes the relationship between:
+
+**ASCII encoding → Phred quality → sequencing accuracy → error probability**
+
+This provides both a practical NGS utility and a transparent way of understanding one of the fundamental representations used in sequencing data.
+
+## Future Development
+
+Potential extensions include:
+
+* Automatic detection of additional FASTQ encoding variants
+* Batch decoding of quality strings
+* FASTQ-wide quality summarization
+* Interactive per-base quality plots
+* Export of decoded quality information
+* Automated validation against known FASTQ datasets
+* Expanded test coverage
+* Integration with additional NGS quality-control workflows
+
+## Acknowledgement
+
+This project is developed in the context of the **FastQC** framework for sequencing quality control.
+
+The original FastQC project is developed by the Babraham Institute and its contributors.
+
+The purpose of this repository is to document and develop the Phred Score Decoder functionality built within that environment.
+
+## Author
+
+**Farheena Faridi**
+MSc Bioinformatics
+
+[GitHub](https://github.com/farheena-faridi)
+
+## License
+
+See the repository license files for the applicable licensing terms of FastQC and associated components.
